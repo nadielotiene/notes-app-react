@@ -2,29 +2,57 @@ import { useState } from 'react'
 import './App.css'
 
 export default function App() {
-  const [notes, setNotes] = useState([
-    { id: 1, title: "Hello World", content: "lorem ipsum dolor" },
-    { id: 2, title: "Goodbye World", content: "lorem ipsum sit" },
-    { id: 3, title: "Hello Moon", content: "lorem ipsum amet" },
-    { id: 4, title: "Goodbye Moon", content: "lorem ipsum elit" },
-  ]);
+  const [notes, setNotes] = useState([]);
 
   const [titleValue, setTitleValue] = useState("");
   
   const [contentValue, setContentValue] = useState("");
 
+  const [editingId, setEditingId] = useState(null);
+
+  function clearForm() {
+    setTitleValue('');
+    setContentValue('');
+    setEditingId(null);
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const newNote = {
-      id: notes.length + 1,
-      title: titleValue,
-      content: contentValue,
-    };
+    if (!titleValue.trim() || !contentValue.trim()) {
+      return;
+    }
 
-    setNotes([...notes, newNote]);
-    setTitleValue('');
-    setContentValue('');
+    if (editingId === null) {
+      const newNote = {
+        id: notes.length + 1,
+        title: titleValue,
+        content: contentValue,
+      };
+
+      setNotes([...notes, newNote]);
+        clearForm()
+    } else {
+      setNotes(notes.map(note =>
+        note.id === editingId
+          ? { ...note, title: titleValue, content: contentValue }
+          : note
+      ));
+        clearForm();
+      }
+    }
+  
+
+  function editNote(noteId) {
+    const note = notes.find(n => n.id === noteId);
+    setTitleValue(note.title);
+    setContentValue(note.content);
+    setEditingId(noteId);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function cancelEdit() {
+    clearForm();
   }
 
   function deleteNote(noteId) {
@@ -39,6 +67,7 @@ export default function App() {
         <form className='form' onSubmit={handleSubmit}>
           <input 
             className='note-title'
+            placeholder='Enter note title'
             name='title'
             type='text'
             value={titleValue}
@@ -46,27 +75,47 @@ export default function App() {
           />
           <textarea 
             className='note-content'
+            placeholder='Enter note content'
             name='content'
             type='textarea'
             value={contentValue}
             onChange={(e) => setContentValue(e.target.value)}
           />
-          <button className="add-btn">Add Note</button>
+          <button className="add-btn">{
+            editingId === null 
+            ? 'Add Note' 
+            : 'Edit Note'}
+          </button>
+
+          <button 
+            type='button'
+            className="delete-btn"
+            onClick={cancelEdit}>
+              Cancel
+          </button>
         </form>
 
-          <ul className="notes-list">
-            {notes.map(note => (
-              <li key={note.id} className="title-list">
-                <h2 className="note-title-h2">{note.title}</h2>
-                <p className="note-content-p">{note.content}</p>
-                <button 
-                  className="delete-btn"
-                  onClick={() => deleteNote(note.id)}>
-                    Delete
-                  </button>
-              </li>
-            ))}
-          </ul>
+            {notes.length === 0 ? (
+              <p>No notes yet. Create your first note above!</p>
+            ) : (
+              <ul className="notes-list">
+                {notes.map(note => (
+                  <li key={note.id} className="title-list">
+                    <h2 className="note-title-h2">{note.title}</h2>
+                    <p className="note-content-p">{note.content}</p>
+                    <button
+                    onClick={() => editNote(note.id)}>
+                      Edit
+                    </button>
+                    <button 
+                      className="delete-btn"
+                      onClick={() => deleteNote(note.id)}>
+                        Delete
+                      </button>
+                  </li>
+                ))}
+              </ul>  
+            )}
 
       </main>
     </>
